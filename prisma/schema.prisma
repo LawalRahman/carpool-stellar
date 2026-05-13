@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PARENT
+  DRIVER
+  ADMIN
+}
+
+enum TripStatus {
+  SCHEDULED
+  STARTED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id            String   @id @default(cuid())
+  walletAddress String   @unique
+  email         String?  @unique
+  name          String?
+  role          Role     @default(PARENT)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  parentProfile ParentProfile?
+  driverProfile DriverProfile?
+  referrals     Referral[]     @relation("Referrer")
+  referredBy    Referral?      @relation("Referred")
+}
+
+model ParentProfile {
+  id            String         @id @default(cuid())
+  userId        String         @unique
+  user          User           @relation(fields: [userId], references: [id])
+  children      Int            @default(1)
+  location      String?
+  subscriptions Subscription[]
+}
+
+model DriverProfile {
+  id               String              @id @default(cuid())
+  userId           String              @unique
+  user             User                @relation(fields: [userId], references: [id])
+  vehicleModel     String
+  vehiclePlate     String
+  reputationScore  Int                 @default(0)
+  trips            Trip[]
+  reputationHistory ReputationHistory[]
+}
+
+model Route {
+  id             String         @id @default(cuid())
+  name           String
+  startPoint     String
+  endPoint       String
+  pricePerMonth  Decimal
+  trips          Trip[]
+  subscriptions  Subscription[]
+}
+
+model Trip {
+  id            String      @id @default(cuid())
+  routeId       String
+  route         Route       @relation(fields: [routeId], references: [id])
+  driverId      String
+  driver        DriverProfile @relation(fields: [driverId], references: [id])
+  status        TripStatus  @default(SCHEDULED)
+  scheduledTime DateTime
+  completedAt   DateTime?
+  attendance    Attendance[]
+}
+
+model Attendance {
+  id        String  @id @default(cuid())
+  tripId    String
+  trip      Trip    @relation(fields: [tripId], references: [id])
+  parentId  String
+  confirmed Boolean @default(false)
+}
+
+model Subscription {
+  id              String        @id @default(cuid())
+  parentId        String
+  parent          ParentProfile @relation(fields: [parentId], references: [id])
+  routeId         String
+  route           Route         @relation(fields: [routeId], references: [id])
+  status          String        @default("ACTIVE")
+  stellarEscrowId String?
+  startDate       DateTime      @default(now())
+  endDate         DateTime
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  amount        Decimal
+  currency      String   @default("XLM")
+  transactionId String   @unique
+  type          String   // SUBSCRIPTION, PAYOUT, REWARD
+  createdAt     DateTime @default(now())
+}
+
+model Referral {
+  id             String  @id @default(cuid())
+  referrerId     String
+  referrer       User    @relation("Referrer", fields: [referrerId], references: [id])
+  referredId     String  @unique
+  referred       User    @relation("Referred", fields: [referredId], references: [id])
+  rewardClaimed  Boolean @default(false)
+  rewardTxHash   String?
+}
+
+model ReputationHistory {
+  id              String        @id @default(cuid())
+  driverProfileId String
+  driverProfile   DriverProfile @relation(fields: [driverProfileId], references: [id])
+  scoreChange     Int
+  reason          String
+  createdAt       DateTime      @default(now())
+}
