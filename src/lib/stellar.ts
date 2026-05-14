@@ -1,10 +1,10 @@
-import { Network, TransactionBuilder, Server } from 'stellar-sdk';
+import { Network, TransactionBuilder, Horizon } from 'stellar-sdk';
 import { isConnected, getPublicKey, signTransaction } from '@stellar/freighter-api';
 
 const STELLAR_NETWORK = process.env.NEXT_PUBLIC_STELLAR_NETWORK || 'TESTNET';
 const HORIZON_URL = process.env.NEXT_PUBLIC_HORIZON_URL || 'https://horizon-testnet.stellar.org';
 
-export const server = new Server(HORIZON_URL);
+export const server = new Horizon.Server(HORIZON_URL);
 
 export async function checkWalletConnection() {
   if (await isConnected()) {
